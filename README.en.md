@@ -34,7 +34,8 @@
 
 `/theory-forge` v2.1 is a **zero-dependency, standalone** skill and Python verification suite that reduces structural bottlenecks in software, distributed systems, optimization, signal/comms, control, physics/EM/devices, and AI/ML codebases into a **Canonical Problem Form $(x, u, y, w, \mathcal{C}, J)$** and **Fundamental Limit Gap**, promoting only candidates that survive 4 stdlib Python falsification engines and independent adversarial judging. Configured with `disable-model-invocation: true`, it uses **`0 B`** of always-on context.
 
-> If this skill helps with bottleneck analysis and theory falsification, leaving a **Star** is much appreciated.
+> [!TIP]
+> If this skill helps with bottleneck analysis and theory falsification, leaving a **⭐ Star** in the top right is much appreciated.
 
 ## At a Glance
 

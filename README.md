@@ -34,6 +34,8 @@
 
 `/theory-forge` v2.0은 소프트웨어·분산 시스템·최적화·신호·제어·물리·전자기·반도체 소자·AI/ML 코드의 구조적 병목을 **정준 문제 형식 $(x, u, y, w, \mathcal{C}, J)$**과 **이론적 한계 간극(Fundamental Limit Gap)**으로 환원한 뒤, Python 표준 라이브러리 반증 엔진 4종(`E2`)과 이종 모델 심판을 통과한 해법만 프로덕션 코드로 승격합니다. `disable-model-invocation: true`로 상시 컨텍스트 **`0 B`**를 유지합니다.
 
+> 병목 분석과 이론 검증에 도움이 된다면 우측 상단 **Star**를 남겨 주시면 큰 힘이 됩니다.
+
 ## 한눈에 보기
 
 - **목적·이론적 한계 우선 (`KS-U1`, Theory-Slop 차단)**: Little's Law/Kingman `p99`, Belady MIN, Shannon-Hartley, CRLB, Bode/Nyquist, $\Omega(n\log n)$, Johnson-Nyquist 열잡음 바닥 등 근본 한계 대비 개선 여력이 `< 20%`이거나 단순 버그 수정·인덱스·튜닝으로 해결 가능하면 Stage 0에서 즉시 **`DROP (KS-U1)`** 합니다.
@@ -166,3 +168,4 @@ python verify_manifest.py --verify
 - **Limit-gap first & 7 equal domains**: Reduces bottlenecks across Software/Distributed, Optimization, Signal/Comms, Control, Physics/EM/Devices, Statistics/Numerics, and AI/ML/RL into a Canonical Problem Form $(x, u, y, w, \mathcal{C}, J)$, immediately dropping problems with `< 20%` theoretical headroom or simple-fix causes (`KS-U1`).
 - **4 zero-dependency Python 3.11+ falsification engines**: Enforces multi-seed paired Student-$t$/Bootstrap 95% CI, Wilcoxon signed-rank (`p < 0.05`), `p99`/RAM budgets, `float32`/`Q(m.n)` quantization, stress sweeps (`probe_gate.py`), numerical/physical invariants (`check_invariants.py`), cross-language golden equivalence (`check_equivalence.py`), and isolated 2-Wave cross-family judging (`forge_workspace.py`).
 - **Integrity & license**: Every file carries `SPDX-License-Identifier: AGPL-3.0-or-later` and is verified via `python verify_manifest.py --verify` against `MANIFEST.sha256`. Licensed under GNU AGPL-3.0-or-later (Copyright (c) 2026 BlackBuddle).
+- If this skill helps with bottleneck analysis and theory falsification, leaving a **Star** is much appreciated.

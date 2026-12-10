@@ -17,7 +17,7 @@
 <a href="#코드-지문-및-무결성-검증">코드 지문</a>
 </p>
 
-<p>한국어 · <a href="#english">English</a></p>
+<p><b>한국어</b> · <a href="README.en.md">English</a></p>
 
 <p>
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-684299" alt="License: AGPL-3.0"></a>
@@ -142,6 +142,8 @@ python scripts/forge_workspace.py init \
 | [`references/kill-switches.md`](references/kill-switches.md) | Kill-Switch 빠른 색인 |
 | [`references/wave-prompts.md`](references/wave-prompts.md) | 2-Wave `spawn_task.py` 레시피 및 4종 역할(`bottleneck-profiler`, `theory-inventor`, `prior-art-killer`, `theory-judge`) 프롬프트 |
 | [`references/target-porting.md`](references/target-porting.md) | MCU C `Q`-format, Rust `no_std`/SIMD, ROS 2 RT, JVM/Node/Python 포팅 및 Safe Baseline Fallback 가이드 |
+| [`README.md`](README.md) | 한국어 문서 |
+| [`README.en.md`](README.en.md) | 영문 문서 (English documentation) |
 | [`verify_manifest.py`](verify_manifest.py) | `MANIFEST.sha256` 생성(`--write`) 및 무결성 검증(`--verify`) 도구 |
 | [`MANIFEST.sha256`](MANIFEST.sha256) | 전 파일 SHA-256 코드 지문 매니페스트 |
 | [`LICENSE`](LICENSE) | GNU Affero General Public License v3.0 (`AGPL-3.0-or-later`) |
@@ -160,12 +162,3 @@ python verify_manifest.py --verify
 
 - **후원**: 이 스킬이 워크플로우에 도움이 된다면 [GitHub Sponsors](https://github.com/sponsors/BlackBuddle)로 후원을 남길 수 있습니다.
 - **라이선스**: Copyright (c) 2026 BlackBuddle. 본 저장소는 **GNU AGPL-3.0-or-later** ([LICENSE](LICENSE))를 따릅니다. 수정본을 배포하거나 네트워크 서비스로 제공할 때는 전체 소스 코드를 동일 라이선스로 공개해야 하며, 원저작자 표시와 SPDX 헤더를 유지해야 합니다.
-
-## English
-
-`theory-forge` v2.0 is an on-demand (`0 B` always-on) first-principles theory discovery, executable falsification, and verified code-porting engine for Claude Code, Codex, and Antigravity.
-
-- **Limit-gap first & 7 equal domains**: Reduces bottlenecks across Software/Distributed, Optimization, Signal/Comms, Control, Physics/EM/Devices, Statistics/Numerics, and AI/ML/RL into a Canonical Problem Form $(x, u, y, w, \mathcal{C}, J)$, immediately dropping problems with `< 20%` theoretical headroom or simple-fix causes (`KS-U1`).
-- **4 zero-dependency Python 3.11+ falsification engines**: Enforces multi-seed paired Student-$t$/Bootstrap 95% CI, Wilcoxon signed-rank (`p < 0.05`), `p99`/RAM budgets, `float32`/`Q(m.n)` quantization, stress sweeps (`probe_gate.py`), numerical/physical invariants (`check_invariants.py`), cross-language golden equivalence (`check_equivalence.py`), and isolated 2-Wave cross-family judging (`forge_workspace.py`).
-- **Integrity & license**: Every file carries `SPDX-License-Identifier: AGPL-3.0-or-later` and is verified via `python verify_manifest.py --verify` against `MANIFEST.sha256`. Licensed under GNU AGPL-3.0-or-later (Copyright (c) 2026 BlackBuddle).
-- If this skill helps with bottleneck analysis and theory falsification, leaving a **Star** is much appreciated.

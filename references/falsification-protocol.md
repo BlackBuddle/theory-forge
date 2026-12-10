@@ -16,8 +16,8 @@ Both modes enforce identical statistical, numerical, resource-budget, and non-id
 | **Primary Objective** | Solve a verified Stage 0 bottleneck reliably with minimal maintenance debt. | Discover and prove a genuinely non-isomorphic mathematical formulation or cross-domain theorem. |
 | **Role of Prior Literature** | **Asset**: Peer-reviewed textbook/SOTA methods (`S3-FIFO`, `BBRv3`, `CBF-QP`, `LQR`, `ACI`, `CRDT`) are preferred over bespoke equations. | **Adversary**: Any equivalent theorem in papers (`DOI`/`arXiv`), `RFC`s, or patents is a **`Blocker`** (`KS-U5`). |
 | **Variable-Change Isomorphism ($v = f(u)$)** | Allowed and encouraged if transforming variables simplifies code or stabilizes numerics. | **`Blocker` (`KS-U5`)**: Static re-parameterizations ($v_i = e^{\beta u_i}$, affine/log rescaling) reducing to classical OLS, CS, Vieta, or Jensen inequalities kill the novelty claim. |
-| **Mandatory Automated Gates** | `scripts/probe_gate.py` + `scripts/check_invariants.py` + Stage 4 `scripts/check_equivalence.py`. | All `apply` scripts **+** live `prior-art-killer` audit **+** cross-family `claude-opus-5-5-high` `theory-judge`. |
-| **Fallback When `KS-U5` Fails** | N/A (`KS-U5` skipped). | Kill the novelty claim immediately; ask user (`STATUS: NEEDS_USER`) whether to pivot to `apply` mode using the discovered prior art or abort. Never rename known math with exotic labels. |
+| **Mandatory Automated Gates** | `scripts/probe_gate.py` + `scripts/check_invariants.py` + Stage 4 `scripts/check_equivalence.py`. | All `apply` scripts **+** live `prior-art-killer` audit **+** independent adversarial `theory-judge` (different model family preferred). |
+| **Fallback When `KS-U5` Fails** | N/A (`KS-U5` skipped). | Kill the novelty claim immediately; pause for user approval to pivot to `apply` mode using the discovered prior art or abort. Never rename known math with exotic labels. |
 
 ### 1.1 Equal-Budget Baseline Fairness Law (Zero Strawman Tolerance)
 
@@ -56,7 +56,7 @@ Every candidate MUST clear `KS-U1`..`KS-U4` (plus `KS-U5` in `invent` mode) to r
 | **`KS-U3` Numerics, Invariants & Budget** | `scripts/check_invariants.py` | `KS-INV-SCALE` | SI dimensional homogeneity and affine/unit scaling invariance or equivariance hold across multi-decade input scaling. |
 | **`KS-U4` Non-Ideality Survival** | `scripts/probe_gate.py` | `KS-QUANT` | Metric win and `KS-NUMERICS` survive target precision quantization (`float32`, `Q(m.n)` fixed-point, or $B$-bit ADC/wire quantization). |
 | **`KS-U4` Non-Ideality Survival** | `scripts/probe_gate.py` | `KS-STRESS` | Candidate retains graceful degradation (no catastrophic collapse below baseline) across parameter drift $\pm\delta$, burst load, delay $\tau$, and realistic noise placement. |
-| **`KS-U5` Novelty & Anti-Isomorphism** | Wave 1 `prior-art-killer` + Wave 2 `theory-judge` (`invent` only) | *(Adversarial Audit `Blocker`)* | Zero disguised variable change $v = f(u)$ collapsing to known linear/polynomial methods; Fisher rank / DOF ceiling respected; zero `E1` colliding `DOI`/`arXiv`/`RFC`/patent theorems. |
+| **`KS-U5` Novelty & Anti-Isomorphism** | Wave 1 `prior-art-killer` + Wave 2 `theory-judge` (`invent` only) | *(Adversarial Audit `Blocker`)* | Zero disguised variable change $v = f(u)$ collapsing to known linear/polynomial methods; Fisher rank / DOF ceiling respected; zero verified colliding `DOI`/`arXiv`/`RFC`/patent theorems. |
 | **Stage 4 Porting Equivalence** | `scripts/check_equivalence.py` | `KS-EQ-NAN` | Zero `NaN`/`Inf` in target binary/service outputs across all golden and adversarial vectors. |
 | **Stage 4 Porting Equivalence** | `scripts/check_equivalence.py` | `KS-EQ-MISSING` | 100% vector ID coverage between `golden.jsonl` and target output (zero dropped/crashed cases). |
 | **Stage 4 Porting Equivalence** | `scripts/check_equivalence.py` | `KS-EQ-ABS` | Worst-case absolute error $\max \|y_{\text{target}} - y_{\text{golden}}\|_\infty \le \varepsilon_{\text{abs}}$. |
@@ -66,12 +66,12 @@ Every candidate MUST clear `KS-U1`..`KS-U4` (plus `KS-U5` in `invent` mode) to r
 
 ### 2.2 Required CLI Execution Sequence in Stage 1/2
 
-```powershell
-# 1. Verify mathematical, differential, conservation, and fuzz invariants first (E2 exit 0)
-python "<SKILL_DIR>/scripts/check_invariants.py" --input "<FORGE_DIR>/invariants_report.json"
+```bash
+# 1. Verify mathematical, differential, conservation, and fuzz invariants first (exit 0)
+python scripts/check_invariants.py --module "<FORGE_DIR>/probe_template.py"
 
-# 2. Verify multi-seed CI, Wilcoxon, budgets, quantization, and stress survival (E2 exit 0)
-python "<SKILL_DIR>/scripts/probe_gate.py" --input "<FORGE_DIR>/probe_results.json"
+# 2. Verify multi-seed CI, Wilcoxon, budgets, quantization, and stress survival (exit 0)
+python scripts/probe_gate.py --input "<FORGE_DIR>/results.json"
 ```
 A non-zero exit code from either script is an automatic **`REJECT`**. Agents may never argue around a failing `probe_gate.py` or `check_invariants.py` exit code in prose.
 
@@ -135,8 +135,8 @@ Attach the checklist(s) matching the problem's Canonical Form domains directly i
   - Include series Ohmic resistance $R_s$ (which turns exponential diode I-V linear at $I R_s \gg V_T$), shunt capacitance $C_p$ (limiting rise time $\tau_{RC} = R_f C_p$), and trace inductance/crosstalk coupling where symbol time $T_{\text{sym}}$ approaches $5 \tau_{RC}$ or electrical length $> \lambda/10$.
 - **Pre- vs Post-Nonlinearity Noise Injection (`KS-STRESS`)**:
   - Inject physical thermal ($4k_B T R \Delta f$) and shot ($2qI\Delta f$) noise **before** nonlinear compression stages (e.g., additive current noise in $Z$-space at the `TIA` summing node) **and** ADC thermal/quantization noise **after** the nonlinearity. Testing post-log AWGN alone is a `Blocker`.
-- **Physical Rating, ESD & EMC Boundary (`E3` Gate)**:
-  - Check peak/RMS current against wire/junction ratings, power dissipation $P = V I \le P_{\max}(T_A)$, reverse-bias breakdown $V_{\text{BR}}$, ESD clamping capacitance, and common-mode emission limits. Any schematic edit or energization halts at `STATUS: NEEDS_USER` + `--lock hw-<target>`.
+- **Physical Rating, ESD & EMC Boundary (Real-Target Safety Gate)**:
+  - Check peak/RMS current against wire/junction ratings, power dissipation $P = V I \le P_{\max}(T_A)$, reverse-bias breakdown $V_{\text{BR}}$, ESD clamping capacitance, and common-mode emission limits. Any schematic edit or energization halts for explicit user approval with exclusive hardware access.
 
 ### 4.4 Numerical Analysis & Statistical Inference Add-On
 - **Non-Parametric Outlier Guard (`KS-WILCOXON`)**:
@@ -179,6 +179,6 @@ When `probe_gate.py`, `check_invariants.py`, `prior-art-killer`, or `theory-judg
 ### 5.3 Mandatory Negative-Result Archival on `KILL`
 Never discard a killed theory silently. Before exiting Stage 2, write a concise negative-result entry to `<PROJECT_DIR>/docs/research/<YYYY-MM-DD>-<slug>-dead-ends.md` (template in [target-porting.md](target-porting.md#42-stage-5-institutional-memory-win--dead-end-archival-templates)) recording:
 1. Exact equation / candidate tested.
-2. Specific `KS-*` ID or `theory-judge` `Blocker` (`B1..`) that falsified it, with exact `E2` baseline vs candidate numbers.
+2. Specific `KS-*` ID or `theory-judge` `Blocker` (`B1..`) that falsified it, with exact measured baseline vs candidate numbers.
 3. Root mechanism of failure (e.g., pre-log current dynamic range, Bode waterbed peak, GC churn, disguised Vieta isomorphism).
-4. Explicit **"Do Not Retry Unless `<broken constraint or hardware assumption changes>`"** guard for future `deja` / `AI Wiki` lookups.
+4. Explicit **"Do Not Retry Unless `<broken constraint or hardware assumption changes>`"** guard for future repository/memory lookups.

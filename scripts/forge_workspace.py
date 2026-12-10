@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (c) 2026 BlackBuddle
-"""Reproducible experiment lab & 2-Wave /dispatch workspace scaffolder for /theory-forge v2.0."""
+"""Reproducible experiment lab & harness-agnostic 2-wave workspace scaffolder for /theory-forge v2.1."""
 from __future__ import annotations
 
 import argparse
 import datetime as dt
 import json
 import math
-import os
 import re
 import subprocess
 import sys
@@ -17,7 +16,6 @@ from pathlib import Path
 from typing import Any
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
-SPAWN_TASK_PATH = Path(os.environ.get("AGY_SPAWN_TASK", "spawn_task.py"))
 SAFE_SLUG_RE = re.compile(r"[^A-Za-z0-9_-]+")
 
 
@@ -370,57 +368,58 @@ def _render_decision_card(
     today_iso: str,
 ) -> str:
     return f"""<!-- SPDX-License-Identifier: AGPL-3.0-or-later | Copyright (c) 2026 BlackBuddle -->
-# Stage 4 의사결정 카드 (`NEEDS_USER`) — `{slug}`
+# Stage 4 Decision Card (User Approval Required) — `{slug}`
 
-- **작성일**: `{today_iso}` | **모드**: `{mode}`
-- **대상 프로젝트**: `{project_dir}`
-- **실험 워크스페이스**: `{out_dir}`
-- **목표**: {goal}
+- **Date**: `{today_iso}` | **Mode**: `{mode}`
+- **Target Project**: `{project_dir}`
+- **Experiment Workspace**: `{out_dir}`
+- **Goal**: {goal}
+- **Adversarial Judge Independence Tier**: `<[Tier 1: Cross-Family Isolated Judge] | [Tier 2: Same-Family Isolated Subagent] | [Tier 3: Single-Session Self-Audit — Reduced Independence]>`
 
 ---
 
-## 1. 정량 검증 요약 (`E2`)
+## 1. Quantitative Verification Summary
 
-| 항목 | 단순 베이스라인 | 통과 후보 이론 | 변화량 / 판정 | 근거 (`E2`) |
+| Metric / Gate | Strong Simple Baseline | Surviving Candidate | Delta / Verdict | Evidence |
 |---|---|---|---|---|
-| 핵심 지표 ($J$) | `<값>` | `<값>` | `<+-%>`, 95% CI `[<low>, <high>]` | `probe_gate.py` |
-| Wilcoxon Signed-Rank | — | `p = <값>` | `<PASS / REJECT>` (`n >= 10`) | `probe_gate.py` |
-| 평균 / `p99` 지연 비율 | `1.00x` | `<평균>x` / `<p99>x` | `<PASS / REJECT>` | `probe_gate.py` |
-| 피크 메모리 비율 | `1.00x` | `<비율>x` | `<PASS / REJECT>` | `probe_gate.py` |
-| 양자화 (`float32`/`Q(m.n)`) | — | 손실 `<%>` | `<PASS / REJECT>` | `KS-QUANT` |
-| 최악 Stress Margin | — | `<케이스명: +-%>` | `<PASS / REJECT>` | `KS-STRESS` |
-| 수치·물리 불변량 | — | `<통과/전체>` | `<PASS / REJECT>` | `check_invariants.py` |
-| 타깃 언어 이식 등가성 | — | `max_abs=<값>`, `LSB=<값>` | `<PASS / N/A>` | `check_equivalence.py` |
-| Wave 2 적대적 감사 (`Opus`) | — | `Blocker=<0>` / `Major=<수>` | `<PASS / REJECT>` | `wave2_opus_judge.md` |
+| Primary Metric ($J$) | `<value>` | `<value>` | `<+-%>`, 95% CI `[<low>, <high>]` | `probe_gate.py` |
+| Wilcoxon Signed-Rank | — | `p = <value>` | `<PASS / REJECT>` (`n >= 10`) | `probe_gate.py` |
+| Mean / `p99` Latency Ratio | `1.00x` | `<mean>x` / `<p99>x` | `<PASS / REJECT>` | `probe_gate.py` |
+| Peak Memory Ratio | `1.00x` | `<ratio>x` | `<PASS / REJECT>` | `probe_gate.py` |
+| Quantization (`float32`/`Q(m.n)`) | — | drop `<%>` | `<PASS / REJECT>` | `KS-QUANT` |
+| Worst Stress Margin | — | `<case: +-%>` | `<PASS / REJECT>` | `KS-STRESS` |
+| Mathematical / Physical Invariants | — | `<passed/total>` | `<PASS / REJECT>` | `check_invariants.py` |
+| Target-Language Port Equivalence | — | `max_abs=<val>`, `LSB=<val>` | `<PASS / N/A>` | `check_equivalence.py` |
+| Wave 2 Adversarial Audit | — | `Blocker=<0>` / `Major=<n>` | `<PASS / REJECT>` | `reports/wave2_judge.md` |
 
 ---
 
-## 2. 복잡도 보정 ROI (Complexity-Adjusted ROI)
+## 2. Complexity-Adjusted ROI
 
-| 평가 축 | 단순 베이스라인 유지 | 후보 이론 도입 | 비고 |
+| Evaluation Axis | Keep Simple Baseline | Adopt Candidate Theory | Notes |
 |---|---|---|---|
-| 핵심 성능 이득 | `0%` (기준) | `<+% / 수치>` | 실제 병목 해소 여부 |
-| 구현 및 유지보수 복잡도 | 낮음 (`0 LOC` 추가) | `<추가 LOC / 모듈 수 / 의존성>` | 향후 디버깅·온보딩 비용 |
-| 런타임·하드웨어 마진 | `<여유>` | `<여유>` | 실시간(`Hz`)/메모리/배터리 영향 |
-| 실패 시 폴백(Fallback) 용이성 | N/A | `<feature flag / clamp / fallback>` | 운영 리스크 |
-| **복잡도 보정 ROI 판정** | 기준선 | **`<높음 / 보통 / 낮음(DROP 권고)>`** | Theory-Slop 여부 최종 판단 |
+| Primary Metric Gain | `0%` (baseline) | `<+% / delta>` | Resolves true bottleneck? |
+| Implementation & Maintenance Footprint | Low (`0` added LOC) | `<added LOC / modules / deps>` | Debugging & onboarding cost |
+| Runtime / Hardware Margin | `<margin>` | `<margin>` | Real-time (`Hz`) / RAM / power impact |
+| Runtime Fallback Safety | N/A | `<feature flag / clamp / Safe Baseline Fallback>` | Operational risk |
+| **Complexity-Adjusted ROI Verdict** | Baseline | **`<High / Medium / Low (Recommend DROP)>`** | Anti-Theory-Slop judgment |
 
 ---
 
-## 3. 기각된 대안 및 Kill-Switch 사유
+## 3. Rejected Alternatives & Kill-Switch Reasons
 
-- `<대안 1>`: `<기각 사유 — 예: KS-BASELINE-CI, KS-QUANT, KS-U5 선행연구 중복>`
-- `<대안 2>`: `<기각 사유>`
+- `<Candidate B>`: `<Rejection reason — e.g., KS-BASELINE-CI, KS-QUANT, KS-U5 prior-art collision>`
+- `<Candidate C>`: `<Rejection reason>`
 
 ---
 
-## 4. 사용자 선택안 (`STATUS: NEEDS_USER`)
+## 4. User Decision Options (Approval Required Before Production Edits)
 
-- **A안 (권장 — 조건 충족 시)**: 통과 후보를 대상으로 `openspec/` 설계를 확정한 뒤 프로덕션 코드 구현 및 타깃 `E2`/`E3` 검증을 진행합니다.
-- **B안 (보수적 / `DROP`)**: 복잡도 보정 ROI가 낮거나 리스크가 크므로 기존 단순 베이스라인을 유지하고 본 이론 도입을 `DROP`합니다.
-- **C안 (범위 축소·추가 검증)**: `<특정 제약/양자화/하드웨어 조건>`을 보강하여 1회 추가 프로브 후 재판정합니다.
+- **Option A (Recommended if gates & ROI pass)**: Port the winning candidate into production with the Safe Baseline Fallback circuit-breaker and run `check_equivalence.py` + real-target benchmarks.
+- **Option B (Conservative / `DROP`)**: Complexity-adjusted ROI is insufficient or operational risk is too high; keep the tuned simple baseline and archive this study as a dead end.
+- **Option C (Scoped Re-Probe — Max 1 Refinement)**: Tighten `<specific constraint / quantization / hardware stress>` and run one bounded refinement pass before deciding.
 
-> **승인 요청**: 위 A/B/C안 중 진행 방향을 회신해 주시기 바랍니다. (프로덕션 코드 변경 및 물리 하드웨어/플래싱 `E3` 시험은 사용자 승인 전까지 보류합니다.)
+> **Approval Gate**: Reply with Option A, B, or C (present this card in the user's language). No production files, firmware flashing, or live/hardware actuation will proceed without explicit user confirmation.
 """
 
 
@@ -437,15 +436,13 @@ def _render_wave1_inventor(
     probe_path = out_dir / "probe_template.py"
     results_path = out_dir / "results.json"
     golden_path = out_dir / "golden.jsonl"
-    model = "gemini-4-carbon-high" if mode == "invent" else "gemini-4-neon-high"
     report_path = out_dir / "reports" / "wave1_inventor.md"
     return f"""<!-- SPDX-License-Identifier: AGPL-3.0-or-later | Copyright (c) 2026 BlackBuddle -->
-# Wave 1 Brief — `tf-inventor` (Theory Formulation & Quantitative `E2` Probe)
+# Wave 1 Brief — `theory-inventor` (Theory Formulation & Quantitative Probe)
 
-## Launch Command (`/dispatch` `separate-chat`)
-```powershell
-python "{SPAWN_TASK_PATH}" launch --summary "TF Wave1 이론 설계·프로브 ({slug})" --model {model} --prompt-file "{out_dir / 'prompts' / 'wave1_inventor.md'}" --spec "{spec_path}" --report-path "{report_path}" --task-id "tf-w1-inv-{slug}"
-```
+## Execution Guidance (Harness-Agnostic)
+- Run with a strong mathematical and coding reasoning model (in an isolated subagent/session if your harness supports it, or sequentially in your current session).
+- Check `harness-profile.md` if present for your local subagent/shell conventions.
 
 ## Scope & Strict Ownership
 - **Mode**: `{mode}` | **Goal**: {goal}
@@ -456,25 +453,25 @@ python "{SPAWN_TASK_PATH}" launch --summary "TF Wave1 이론 설계·프로브 (
   - `{results_path}`
   - `{golden_path}`
   - `{report_path}`
-- **DO NOT** edit any production source files in `{project_dir}` (hold production edits and hardware/Rule-2 actions under `STATUS: NEEDS_USER`).
+- **DO NOT** edit any production source files in `{project_dir}` (hold production edits and hardware/destructive actions for explicit user approval).
 
 ## Context & Execution Budget
-- Use `rg`/`fd` first; keep `read_file` to `<=15` targeted slices (never dump whole directories).
+- Search with `rg`/`grep` first; limit file reads to `<=15` targeted slices (never dump whole directories).
 - Finish within ~15–20 turns and `<150K` context.
 - Every candidate MUST compete against the strong equal-budget simple baseline in `{spec_path}`.
 - If the simple baseline already meets requirements within margin, return `DROP` honestly (`KS-U1`).
 
-## Required `E2` Verification Commands
-```powershell
+## Required Executable Verification Commands
+```bash
 python "{probe_path}"
 python "{scripts_dir / 'probe_gate.py'}" --input "{results_path}"
 python "{scripts_dir / 'check_invariants.py'}" --module "{probe_path}"
 ```
 
 ## Deliverable Format (Write to `{report_path}`)
-- Line 1: `STATUS: DONE` (or `FAILED` / `NEEDS_USER`)
-- Line 2: `EVIDENCE: E2 — <exact probe_gate + check_invariants verdicts>`
-- Concise Korean summary: surviving candidate(s), exact `probe_gate.py` & `check_invariants.py` numbers, rejected candidates (`KS-*`), and any open risks classified as `Blocker / Major / Nit`.
+- Line 1: `STATUS: DONE` (or `FAILED` / `APPROVAL_REQUIRED`)
+- Line 2: `EVIDENCE: Executable Sandbox — <exact probe_gate + check_invariants verdicts>`
+- Concise summary (in the user's language): surviving candidate(s), exact `probe_gate.py` & `check_invariants.py` numbers, rejected candidates (`KS-*`), and any open risks classified as `Blocker / Major / Nit`.
 """
 
 
@@ -491,12 +488,9 @@ def _render_wave1_prior_art(
     return f"""<!-- SPDX-License-Identifier: AGPL-3.0-or-later | Copyright (c) 2026 BlackBuddle -->
 # Wave 1 Brief — `prior-art-killer` (Prior Art, DOI/arXiv & Patent Audit)
 
-## Launch & Wave 1 Doorbell Commands (`/dispatch` `separate-chat`)
-```powershell
-python "{SPAWN_TASK_PATH}" launch --summary "TF Wave1 선행연구·특허 감사 ({slug})" --model gemini-4-neon-high --prompt-file "{out_dir / 'prompts' / 'wave1_prior_art.md'}" --spec "{spec_path}" --report-path "{report_path}" --task-id "tf-w1-art-{slug}" --retryable
-# After launching both Wave 1 tasks, arm zero-token doorbell:
-python "{SPAWN_TASK_PATH}" watch <inv_conv_id> <art_conv_id> --mode all --auto-archive --timeout 1800
-```
+## Execution Guidance (Harness-Agnostic)
+- Run with a web-search-capable research model (in parallel with `theory-inventor` if your harness supports isolated subagents, or sequentially).
+- Check `harness-profile.md` if present for your local subagent conventions.
 
 ## Scope & Strict Read-Only Rule
 - **Mode**: `{mode}` | **Goal**: {goal}
@@ -505,21 +499,21 @@ python "{SPAWN_TASK_PATH}" watch <inv_conv_id> <art_conv_id> --mode all --auto-a
 - **Writable File ONLY**: `{report_path}` (no edits to code or probes).
 
 ## Audit Budget & Verification Rules
-- Use `rg`/`fd` first, keep `read_file` `<=15` targeted slices (never dump whole directories), finish within ~15–20 turns and `<150K` context.
-- Use live `search_web` to verify academic papers (`DOI` / `arXiv`), RFC/IEEE/ISO standards, open-source libraries, and patent claims. **Never fabricate or cite unverified DOIs/URLs.**
+- Search with `rg`/`grep` first, keep file reads to `<=15` targeted slices (never dump whole directories), finish within ~15–20 turns and `<150K` context.
+- Use live web search to verify academic papers (`DOI` / `arXiv`), RFC/IEEE/ISO standards, open-source libraries, and patent claims. **Never fabricate or cite unverified DOIs/URLs.**
 - Mode-specific ruling:
   - In **`invent`** mode: exact equivalence or disguised variable substitution $v = f(u)$ matching published prior art is a **`Blocker`** (`KS-U5`).
   - In **`apply`** mode: identify battle-tested textbook/paper algorithms and known pitfalls/failure modes so we reuse proven theory instead of reinventing a fragile variant.
-- Cite real files/URLs (`E1`), classify findings as **`Blocker / Major / Nit`**, omit generic praise, and if no real `Blocker`/`Major` exists exit in 3 lines with `PASS (0 Blocker)`.
+- Cite real files/URLs, classify findings as **`Blocker / Major / Nit`**, omit generic praise, and if no real `Blocker`/`Major` exists exit in 3 lines with `PASS (0 Blocker)`.
 
 ## Deliverable Format (Write to `{report_path}`)
 - Line 1: `STATUS: DONE` (or `FAILED`)
-- Line 2: `EVIDENCE: E1 — <live search_web queries & verified URLs/DOIs>`
-- Severity-classified (`Blocker / Major / Nit`) prior-art findings in concise Korean.
+- Line 2: `EVIDENCE: Literature Audit — <live web search queries & verified URLs/DOIs>`
+- Severity-classified (`Blocker / Major / Nit`) prior-art findings in the user's language.
 """
 
 
-def _render_wave2_opus_judge(
+def _render_wave2_judge(
     *,
     project_dir: Path,
     out_dir: Path,
@@ -534,18 +528,16 @@ def _render_wave2_opus_judge(
     golden_path = out_dir / "golden.jsonl"
     inv_report = out_dir / "reports" / "wave1_inventor.md"
     art_report = out_dir / "reports" / "wave1_prior_art.md"
-    report_path = out_dir / "reports" / "wave2_opus_judge.md"
+    report_path = out_dir / "reports" / "wave2_judge.md"
     return f"""<!-- SPDX-License-Identifier: AGPL-3.0-or-later | Copyright (c) 2026 BlackBuddle -->
-# Wave 2 Brief — `theory-judge` (Cross-Family `Opus 5.5 High` Read-Only Adversarial Audit)
+# Wave 2 Brief — `theory-judge` (Independent Read-Only Adversarial Audit)
 
-## Launch & Wave 2 Doorbell Commands (`/dispatch` `separate-chat`)
-```powershell
-# Cap <=1 concurrent claude-opus-5-5-high task; launch ONLY after Wave 1 completes.
-python "{SPAWN_TASK_PATH}" launch --summary "TF Wave2 Opus 적대적 심판 ({slug})" --model claude-opus-5-5-high --prompt-file "{out_dir / 'prompts' / 'wave2_opus_judge.md'}" --spec "{spec_path}" --report-path "{report_path}" --task-id "tf-w2-judge-{slug}" --retryable
-python "{SPAWN_TASK_PATH}" watch <judge_conv_id> --mode any --auto-archive --timeout 1800
-```
+## Execution & 3-Tier Independence Rule (Harness-Agnostic)
+- **Tier 1 (Recommended)**: Execute in a fresh, zero-history, strictly `read-only` session on a **different model family** from `theory-inventor` (e.g., Claude judging Gemini/GPT, or Gemini/GPT judging Claude).
+- **Tier 2 (Isolated Same-Family)**: If only one model family is available, run in a fresh zero-history read-only subagent passing only the evidence files below (never the inventor's reasoning trace).
+- **Tier 3 (Single-Session Fallback)**: Only if isolated execution is unavailable; you MUST stamp `[Tier 3: Single-Session Self-Audit — Reduced Independence]` on the report and `decision_card.md`.
 
-## Scope & Strict Read-Only Cross-Family Boundary
+## Scope & Strict Read-Only Boundary
 - **Mode**: `{mode}` | **Goal**: {goal}
 - **Strictly `read-only`**: NEVER modify code, tests, or probe outputs. Write ONLY the final report to `{report_path}`.
 - **Target Evidence Files (bounded read scope)**:
@@ -555,22 +547,23 @@ python "{SPAWN_TASK_PATH}" watch <judge_conv_id> --mode any --auto-archive --tim
   4. `{golden_path}` (inspect header/sample lines only)
   5. `{inv_report}` and `{art_report}`
   6. Referenced gate harnesses in `{scripts_dir}` (only if needed)
-  7. Project context in `{project_dir}` (via targeted `rg` slices only)
+  7. Project context in `{project_dir}` (via targeted `rg`/`grep` slices only)
 
 ## Audit Context & Severity Rules
-- Use `rg`/`fd` first, keep `read_file` `<=15` targeted slices (never dump whole directories), finish within ~15–20 turns and `<150K` context.
+- Search with `rg`/`grep` first, keep file reads to `<=15` targeted slices (never dump whole directories), finish within ~15–20 turns and `<150K` context.
 - Hunt ruthlessly for:
   1. **Disguised variable substitutions ($v = f(u)$)** reducing the "novel" formulation to linear OLS/CS/classic transforms (`KS-U5`).
   2. **Strawman baselines** (crippled DOF, missing normalization, untuned baseline hyperparameters, `KS-U2`).
   3. **Hidden explosions**: dynamic-range overflow, tail `p99` spikes, hidden $O(N^2)$ loops, fixed-point saturation, or RAM growth (`KS-U3`).
   4. **Unmodeled real-world non-idealities**: noise placement before vs after nonlinear stages, sensor/transport delay, parameter drift, adversarial inputs (`KS-U4`).
   5. **Complexity-Adjusted ROI**: flag "Theory-Slop" where marginal gain does not justify maintenance debt (`KS-U1`).
-- Cite exact files/line ranges/numbers (`E1`), classify strictly as **`Blocker / Major / Nit`**, omit generic praise, and if no real `Blocker`/`Major` exists exit in 3 lines with `PASS (0 Blocker)`.
+- Cite exact files/line ranges/numbers, classify strictly as **`Blocker / Major / Nit`**, omit generic praise, and if no real `Blocker`/`Major` exists exit in 3 lines with `PASS (0 Blocker)`.
 
 ## Deliverable Format (Write to `{report_path}`)
 - Line 1: `STATUS: DONE` (or `FAILED`)
-- Line 2: `EVIDENCE: E1 — <audited files & key numeric checks>`
-- Final Verdict (`PASS (0 Blocker)` or `REJECT (<N> Blocker)`), severity ledger (`Blocker / Major / Nit`), and 2-line Korean `A/B` recommendation for Stage 4 `decision_card.md`.
+- Line 2: `INDEPENDENCE_TIER: Tier 1 | Tier 2 | Tier 3`
+- Line 3: `EVIDENCE: Adversarial Audit — <audited files & reproduced numeric checks>`
+- Final Verdict (`PASS (0 Blocker)` or `REJECT (<N> Blocker)`), severity ledger (`Blocker / Major / Nit`), and concise A/B recommendation (in the user's language) for Stage 4 `decision_card.md`.
 """
 
 
@@ -633,7 +626,7 @@ def init_workspace(
             mode=mode,
             goal=goal,
         ),
-        prompts_dir / "wave2_opus_judge.md": _render_wave2_opus_judge(
+        prompts_dir / "wave2_judge.md": _render_wave2_judge(
             project_dir=proj,
             out_dir=target_dir,
             scripts_dir=SCRIPTS_DIR,
@@ -681,7 +674,7 @@ def _run_checked(cmd: list[str], cwd: Path | None = None) -> subprocess.Complete
 
 
 def run_self_test() -> int:
-    # End-to-end integrated E2 test inside an isolated temporary directory
+    # End-to-end integrated self-test inside an isolated temporary directory
     if str(SCRIPTS_DIR) not in sys.path:
         sys.path.insert(0, str(SCRIPTS_DIR))
     import probe_gate  # noqa: E402
@@ -715,20 +708,22 @@ def run_self_test() -> int:
             "decision_card.md",
             "prompts/wave1_inventor.md",
             "prompts/wave1_prior_art.md",
-            "prompts/wave2_opus_judge.md",
+            "prompts/wave2_judge.md",
         ]
         for rel in expected_rel:
             fp = ws / rel
             assert fp.is_file(), f"Missing generated file: {fp}"
             assert fp.stat().st_size > 100, f"Generated file unexpectedly small: {fp}"
 
-        # Verify key sections & dispatch spawn commands in generated markdown files
+        # Verify key sections & standalone harness-agnostic contracts in generated markdown files
         spec_txt = (ws / "locked_spec.md").read_text(encoding="utf-8")
         assert "Canonical Form" in spec_txt and "Fundamental Limit Gap" in spec_txt and "Falsifiable Predictions" in spec_txt
         w1_inv = (ws / "prompts" / "wave1_inventor.md").read_text(encoding="utf-8")
-        w2_jdg = (ws / "prompts" / "wave2_opus_judge.md").read_text(encoding="utf-8")
-        assert "spawn_task.py" in w1_inv and "<150K" in w1_inv and "<=15" in w1_inv
-        assert "claude-opus-5-5-high" in w2_jdg and "Blocker / Major / Nit" in w2_jdg
+        w2_jdg = (ws / "prompts" / "wave2_judge.md").read_text(encoding="utf-8")
+        dec_txt = (ws / "decision_card.md").read_text(encoding="utf-8")
+        assert "<150K" in w1_inv and "<=15" in w1_inv and "Harness-Agnostic" in w1_inv
+        assert "Tier 1" in w2_jdg and "Tier 3" in w2_jdg and "Blocker / Major / Nit" in w2_jdg
+        assert "Independence Tier" in dec_txt and "Option A" in dec_txt
 
         # 2. Execute generated probe_template.py via subprocess
         _run_checked([sys.executable, str(ws / "probe_template.py")], cwd=tmp_root)
@@ -809,7 +804,7 @@ def run_self_test() -> int:
         eq_data = json.loads(p_eq.stdout)
         assert eq_data["verdict"] == "PASS", eq_data
 
-    print("FORGE_WORKSPACE_SELF_TEST_PASS=E2_END_TO_END (init + probe + gate + invariants + equivalence)")
+    print("FORGE_WORKSPACE_SELF_TEST_PASS=END_TO_END (init + probe + gate + invariants + equivalence)")
     return 0
 
 
@@ -817,8 +812,8 @@ def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
-    parser = argparse.ArgumentParser(description="/theory-forge v2.0 experiment workspace scaffolder")
-    parser.add_argument("--self-test", action="store_true", help="Run integrated end-to-end E2 self-test")
+    parser = argparse.ArgumentParser(description="/theory-forge v2.1 experiment workspace scaffolder")
+    parser.add_argument("--self-test", action="store_true", help="Run integrated end-to-end self-test")
     subparsers = parser.add_subparsers(dest="command")
 
     p_init = subparsers.add_parser("init", help="Initialize a reproducible experiment workspace")

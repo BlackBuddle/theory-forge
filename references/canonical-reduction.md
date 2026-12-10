@@ -13,9 +13,9 @@ Naive keyword scanning (matching `"queue"` to queueing theory or `"filter"` to K
 
 ### 1.1 Four-Step Extraction Pipeline
 
-1. **Locate the True Hot Loop (`<= 15` `read_file` slices)**:
-   - Read project `GEMINI.md`/`AGENTS.md` and `openspec/`/`docs/` contracts first.
-   - Use `rg -n` / `fd` to isolate the exact decision kernel: request router, cache eviction path, query planner, consensus state machine, packet encoder, solver inner loop, or discrete-time ISR/control step.
+1. **Locate the True Hot Loop (`<= 15` targeted file slices)**:
+   - Read whichever orientation docs already exist in the repository (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `README.md`, `docs/`) first.
+   - Use `rg -n` / `grep` to isolate the exact decision kernel: request router, cache eviction path, query planner, consensus state machine, packet encoder, solver inner loop, or discrete-time ISR/control step.
 2. **Anchor on Empirical Runtime Profiles (Never Static Guesses)**:
    - Collect or compute real operating numbers: throughput $\lambda$, utilization $\rho$, `p50`/`p99`/`p999` latency, service-time coefficient of variation $c_s^2$, cache miss ratio, bytes/key, allocations/op, condition number $\kappa(A)$, SNR/ADC counts, or cycle count (`WCET`).
 3. **Reduce to the 6-Tuple Canonical Form $(x, u, y, w, \mathcal{C}, J)$**:
@@ -31,14 +31,14 @@ Naive keyword scanning (matching `"queue"` to queueing theory or `"filter"` to K
 
 4. **Initialize the Locked Workspace**:
    When Stage 0 passes the Headroom Gate (Section 3), freeze $(x, u, y, w, \mathcal{C}, J)$, baseline rules, and theoretical limits using `scripts/forge_workspace.py`:
-   ```powershell
-   python "<SKILL_DIR>/scripts/forge_workspace.py" init `
-     --project-dir "<PROJECT_DIR>" `
-     --slug "<slug>" `
-     --mode <apply|invent> `
+   ```bash
+   python scripts/forge_workspace.py init \
+     --project-dir "<PROJECT_DIR>" \
+     --slug "<slug>" \
+     --mode <apply|invent> \
      --goal "<one-line measurable objective>"
    ```
-   This generates `locked_spec.md`, `probe_template.py`, `decision_card.md`, `prompts/wave1_inventor.md`, `prompts/wave1_prior_art.md`, and `prompts/wave2_opus_judge.md`. Populate `locked_spec.md` completely before executing any Stage 1 probe.
+   This generates `locked_spec.md`, `probe_template.py`, `decision_card.md`, `prompts/wave1_inventor.md`, `prompts/wave1_prior_art.md`, and `prompts/wave2_judge.md`. Populate `locked_spec.md` completely before executing any Stage 1 probe.
 
 ### 1.2 Side-by-Side Worked Canonical Reductions
 
@@ -297,12 +297,12 @@ Execute an immediate **`DROP`** (`KS-U1`) and stop `/theory-forge` whenever **an
 
 ## 4. Live Literature Grounding Protocol (`apply` & `invent`)
 
-LLM parametric memory routinely conflates versions, drops necessary stability hypotheses, and hallucinates constants. Every Stage 1/2 candidate MUST be grounded via live `search_web` queries before freezing equations in `locked_spec.md` or `probe_template.py`.
+LLM parametric memory routinely conflates versions, drops necessary stability hypotheses, and hallucinates constants. Every Stage 1/2 candidate MUST be grounded via live web search queries before freezing equations in `locked_spec.md` or `probe_template.py`.
 
 ### 4.1 Grounding in `apply` Mode (SOTA Accuracy & Assumption Verification)
 1. **Verify Exact Modern Formulation**:
    - Search primary venues (`DOI`, `arXiv`, `RFC`, `SOSP/OSDI/NSDI/SIGCOMM/VLDB`, `IEEE TAC/TIT/TSP`, `Automatica`, official author reference repos).
-   - Examples of subtle version traps that `search_web` prevents:
+   - Examples of subtle version traps that live web search prevents:
      - *Caching*: **S3-FIFO** (Yang et al., *SOSP 2023*) requires `10%` small FIFO, `90%` main FIFO, a ghost queue of capacity equal to main, and lazy 2-bit saturating frequency counters—omitting the ghost queue collapses scan resistance.
      - *Networking*: **BBRv3** (*IETF CCWG draft*) adds explicit loss-rate & ECN headroom ceilings absent in `BBRv1` (which caused severe shallow-buffer loss).
      - *Control*: **CBF-QP** (Ames et al.) requires relative degree $r = 1$ ($L_g h(x) \ne 0$); position constraints under torque control have $r = 2$ and require **Exponential / High-Order CBF (`HOCBF`)**, otherwise $L_g h(x) \equiv 0$ leaves $u$ unconstrained until collision!
@@ -314,10 +314,10 @@ LLM parametric memory routinely conflates versions, drops necessary stability hy
 ### 4.2 Grounding in `invent` Mode (De-Jargoned Prior-Art & Isomorphism Search)
 1. **De-Jargon to Canonical Mathematical Operators**:
    - Strip project nouns before searching. Translate `"dual Maslov-Kirchhoff bus packet"` into `"log-sum-exp measurement + linear measurement sparse recovery"` AND `"nomographic over-the-air computation"` AND `"power sum exponential sketching"`.
-2. **Four-Vocabulary `search_web` Sweep**:
+2. **Four-Vocabulary Web Search Sweep**:
    - **(i) Target Engineering Domain**: e.g., IEEE Comms / Systems / Control / Solid-State Circuits.
    - **(ii) Pure & Applied Mathematics**: e.g., Tropical/Maslov semirings, Bregman/Legendre-Fenchel duality, Karamata majorization, Vieta/Newton-Girard symmetric polynomials, Prony's method.
    - **(iii) Theoretical CS / OR / Statistics**: e.g., quantitative group testing, heavy-hitter sketching, online convex optimization, martingale `e-values`.
    - **(iv) Standards & Patents**: IETF `RFC`s, IEEE standards, Google Patents / USPTO claims.
-3. **Strict `E1` Citation Integrity**:
-   - Record only `DOI`s, `arXiv` IDs, `RFC` numbers, patent IDs, and URLs directly observed in `search_web` tool output. Never fabricate or guess bibliographic metadata.
+3. **Strict Citation Integrity**:
+   - Record only `DOI`s, `arXiv` IDs, `RFC` numbers, patent IDs, and URLs directly observed in live web search output. Never fabricate or guess bibliographic metadata.

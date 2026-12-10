@@ -12,6 +12,7 @@ REPO_NAME = "BlackBuddle/theory-forge"
 REPO_ROOT = Path(__file__).resolve().parent
 MANIFEST_PATH = REPO_ROOT / "MANIFEST.sha256"
 SKIP_PARTS = {".git", ".tmp", "__pycache__", "experiments"}
+SKIP_FILES = {"harness-profile.md"}
 
 
 def iter_repo_files() -> list[Path]:
@@ -22,7 +23,7 @@ def iter_repo_files() -> list[Path]:
         rel_parts = p.relative_to(REPO_ROOT).parts
         if any(part in SKIP_PARTS for part in rel_parts):
             continue
-        if p == MANIFEST_PATH:
+        if p == MANIFEST_PATH or p.name in SKIP_FILES:
             continue
         files.append(p)
     files.sort(key=lambda item: item.relative_to(REPO_ROOT).as_posix())

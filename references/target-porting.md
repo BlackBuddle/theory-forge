@@ -63,9 +63,9 @@ Never port Python/NumPy idioms literally into resource-constrained, real-time, o
 2. **QoS, `TF2`, `REP-103` Frames & Strict SI Units**:
    - **QoS**: High-rate sensor topics MUST use `rclcpp::SensorDataQoS()` (`BEST_EFFORT`, `KEEP_LAST(1)`)—`RELIABLE` with deep queues injects invisible multi-sample transport delay $\tau$ under Wi-Fi/bus loss! Attach QoS `deadline` callbacks on command/sensor topics to trigger zero-velocity / baseline fallback on stale data.
    - **Frames & Units (`REP-103`)**: Enforce right-handed `FLU` (`x` forward, `y` left, `z` up) and SI units (`m`, `rad`, `s`, `m/s`, `rad/s`, `N`, `N·m`) at every boundary; normalize quaternions (`|q| = 1`, check hemisphere sign) and guard `tf2::BufferCore::lookupTransform` with explicit zero-wait timeout (`tf2::TimePointZero`) + staleness check `(now - tf.stamp) <= tau_max`.
-3. **Isolated `--mode sim` (`E2`) Gate Before Real Hardware (`E3`)**:
+3. **Isolated Simulation Gate Before Real Hardware**:
    - Configure per-project `.env` isolation (`ROS_DOMAIN_ID`, `GZ_PARTITION`, `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST`) so parallel tests never cross-talk.
-   - Pass automated `--mode sim` closed-loop tests (`E2` exit 0) injecting realistic sensor noise, `1–2` cycle delay $\tau$, actuator clipping, and node-drop watchdog recovery before requesting real-robot `E3` approval.
+   - Pass automated simulation closed-loop tests (exit `0`) injecting realistic sensor noise, `1–2` cycle delay $\tau$, actuator clipping, and node-drop watchdog recovery before requesting real-robot hardware approval.
 
 ---
 
@@ -97,7 +97,7 @@ Every Stage 4 production deployment MUST keep the proven `< 30 LOC` simple basel
 ```text
 [ACTIVE (Theory)] --(Trip: NaN/Inf | Bound/Invariant Breach | Solver Fail | Deadline Overrun)--> [TRIPPED_FALLBACK (Simple Baseline)]
        ^                                                                                                   |
-       +-----------------(Optional Cooldown Expiry & Healthy Probe; NEVER auto-reset on E3 safety HW)------+
+       +-----------------(Optional Cooldown Expiry & Healthy Probe; NEVER auto-reset on safety-critical HW)---+
 ```
 
 Check four conditions in $O(1)$ on **every** call:
@@ -172,7 +172,7 @@ float tf_step_guarded(tf_ctx_t *ctx, const tf_input_t *in, uint32_t now_us) {
 
 ## 3. Golden Vector Equivalence Protocol (`scripts/check_equivalence.py`)
 
-No ported C/C++/Rust/Java/Go/TS module is done (`E2`) until it passes bit/tolerance-bounded equivalence against the approved Stage 1/2 Python reference across identical golden vectors.
+No ported C/C++/Rust/Java/Go/TS module is done until it passes bit/tolerance-bounded equivalence against the approved Stage 1/2 Python reference across identical golden vectors.
 
 ### 3.1 Three-Step End-to-End Equivalence Pipeline
 
@@ -194,15 +194,15 @@ No ported C/C++/Rust/Java/Go/TS module is done (`E2`) until it passes bit/tolera
 2. **Step 2 — Run Target Binary / Service Test Harness**:
    Execute the compiled target (`cargo test`, `ctest`, `go test`, `JMH`/JUnit, `vitest`, or firmware simulator) over the inputs from `golden.jsonl` with release optimizations enabled (`-O2`/`--release`) and write `target.jsonl` (or run directly via `--exec`).
 
-3. **Step 3 — Execute `scripts/check_equivalence.py` (`E2` Exit 0 Required)**:
-   ```powershell
-   python "<SKILL_DIR>/scripts/check_equivalence.py" `
-     --golden "<FORGE_DIR>/golden.jsonl" `
-     --target "<FORGE_DIR>/target.jsonl" `
-     --abs-tol <eps_abs> `
-     --rel-tol <eps_rel> `
-     --q-frac-bits <frac_bits> `
-     --max-lsb <k_lsb> `
+3. **Step 3 — Execute `scripts/check_equivalence.py` (Exit `0` Required)**:
+   ```bash
+   python scripts/check_equivalence.py \
+     --golden "<FORGE_DIR>/golden.jsonl" \
+     --target "<FORGE_DIR>/target.jsonl" \
+     --abs-tol <eps_abs> \
+     --rel-tol <eps_rel> \
+     --q-frac-bits <frac_bits> \
+     --max-lsb <k_lsb> \
      --max-latency-ratio <ratio_cap>
    ```
 
@@ -219,41 +219,37 @@ No ported C/C++/Rust/Java/Go/TS module is done (`E2`) until it passes bit/tolera
 
 ---
 
-## 4. Physical & Destructive `E3` Boundary + Stage 5 Institutional Memory
+## 4. Physical & Destructive Real-Target Safety Gate + Stage 5 Institutional Memory
 
-### 4.1 Physical, Hardware & Destructive `E3` Boundary (Global Rules 1–3 & 8)
+### 4.1 Physical, Hardware & Live-Cutover Safety Boundary
 
-Passing `check_equivalence.py` and `--mode sim` earns **`E2`**. Never cross automatically from `E2` into physical hardware actuation, firmware flashing, circuit power-on, or destructive live-data cutover.
+Passing `check_equivalence.py` and simulation proves sandbox parity—never cross automatically from simulation into physical hardware actuation, firmware flashing, circuit power-on, or destructive live-data cutover.
 
-1. **Mandatory `STATUS: NEEDS_USER` Hold Before `E3`**:
-   Halt and present a concise Korean pre-flight card whenever the next step involves:
+1. **Mandatory User Approval Hold Before Real-Target Actuation**:
+   Halt and present a concise pre-flight checklist (in the user's language) whenever the next step involves:
    - Flashing an MCU (`st-flash`, `openocd`, `avrdude`, `esptool`, `probe-rs`).
    - Commanding physical motors, actuators, drones, mobile bases, heaters, or power supplies.
    - Energizing modified analog/RF/wired-bus circuits or changing voltage/current/thermal protection limits.
    - Executing irreversible production DB migrations or flipping feature flags from `SHADOW` to `100% ACTIVE` on live external traffic.
-2. **Pre-Flight Safety Checklist (Include in `NEEDS_USER` Prompt)**:
+2. **Pre-Flight Safety Checklist (Include in Approval Prompt)**:
    - Safe Baseline Fallback verified on adversarial golden vectors (`KS-EQ-NAN` = 0).
    - Hardware current/torque/voltage limiters and physical `E-Stop` armed.
    - One-command rollback binary/flag ready.
-3. **Exclusive Hardware Lock on `/dispatch` Execution**:
-   Whenever an authorized worker accesses a physical serial port, SWD probe, CAN/wired bus, or robot controller, launch `spawn_task.py` with an exclusive resource lock:
-   ```powershell
-   python "<AGY_SPAWN_TASK>" launch ... --lock "hw-<target>"
-   ```
-   (Examples: `--lock hw-stm32-bus0`, `--lock hw-ur5-arm`, `--lock hw-can0`.) Never run two workers against the same physical target concurrently.
+3. **Exclusive Hardware Access Rule**:
+   Never run two concurrent workers or sessions against the same physical serial port, SWD probe, CAN/wired bus, or robot controller. Serialize access via whatever lock/exclusivity mechanism your environment provides.
 
 ---
 
 ### 4.2 Stage 5 Institutional Memory (Win & Dead-End Archival Templates)
 
-Close every `/theory-forge` cycle by writing a compact, high-signal engineering record so future sessions (`deja` MCP, `openspec/`, `taste-recall`) inherit both proven wins and falsified dead ends without re-spending compute.
+Close every `/theory-forge` cycle by writing a compact, high-signal engineering record into the repository's `docs/research/` directory so future sessions and teammates inherit both proven wins and falsified dead ends without re-spending compute.
 
 #### Template A — Proven Win Record (`<PROJECT_DIR>/docs/research/<YYYY-MM-DD>-<slug>-theory-record.md`)
 ```markdown
 # Theory Record: <Title> (`<apply|invent>`)
 
-- **Date / Status**: `<YYYY-MM-DD>` | `DEPLOYED (<E2|E3>)`
-- **Production Files**: [`<basename>`](file:///<abs_path>#L1-L50)
+- **Date / Status**: `<YYYY-MM-DD>` | `DEPLOYED (Sandbox Verified | Real-Target Verified)`
+- **Production Files**: `<relative/path/to/file.ext#L1-L50>`
 - **Canonical 6-Tuple**: $x=\dots,\; u=\dots,\; y=\dots,\; w=\dots,\; \mathcal{C}=\dots,\; J=\dots$
 - **Fundamental Limit & Headroom**: $J_{\lim} = \dots$ (`<Law Name>`); Pre-upgrade $J_{\text{base}} = \dots$ (`Headroom = XX%`).
 - **Winning Formulation & Primary Source**: `<Equation + verified DOI/arXiv/RFC>`
@@ -271,11 +267,11 @@ Close every `/theory-forge` cycle by writing a compact, high-signal engineering 
 
 ## Rejected Candidate: `<Name / Equation>`
 - **Date / Mode**: `<YYYY-MM-DD>` | `<apply|invent>`
-- **Killed By**: `<KS-ID or Judge Blocker B1..>` (`E2` command: `<exact probe/gate command>`)
+- **Killed By**: `<KS-ID or Judge Blocker B1..>` (command: `<exact probe/gate command>`)
 - **Failure Mechanism**: `<1-2 crisp sentences: e.g., Disguised linear sketch on v_i = exp(beta u_i) with 350x pre-log TIA current explosion; lost to equal-DOF 2M linear CS + quadratic sum(u^2) at 20-30 dB SNR and under +-15K per-node diode drift.>`
 - **Baseline vs Candidate Numbers**: Baseline `<metric>` vs Candidate `<metric>` (`95% CI: [...]`).
 - **Do Not Retry Unless**: `<exact physical constraint, DOF budget, or workload law changes>`.
 ```
 
-#### Template C — Opt-In Cross-Project `AI Wiki` Card (`<AI_WIKI_DIR>/...`)
-When a Stage 2 falsification or Stage 4 port reveals a **reusable cross-project law** (e.g., a recurring disguised isomorphism trap, an `-ffast-math` `NaN` guard pattern, or a domain limit check), ask the user (`A/B` opt-in) before creating a concise `< 25`-line card in `<AI_WIKI_DIR>/` tagged `[theory-forge, <domain>, <pattern>]` linking back to the project record. Never write to `AI Wiki` without explicit user opt-in.
+#### Optional Knowledge-Base Sync (If Configured in `harness-profile.md`)
+When a falsification or port reveals a **reusable cross-project law** (e.g., a recurring disguised isomorphism trap, an `-ffast-math` `NaN` guard pattern, or a domain limit check) and the user has configured a personal notes/wiki path in `harness-profile.md`, ask for explicit opt-in before creating a concise `< 25`-line cross-project card linking back to the repository record.
